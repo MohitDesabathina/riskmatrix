@@ -1,0 +1,20 @@
+"""One-day loss analytics. All values are fractions unless explicitly labeled."""
+import math
+import numpy as np
+from scipy.stats import norm,genpareto,chi2
+from scipy.special import xlogy,stdtrit
+from numba import njit
+
+ASSETS=["Equity","Rates","Credit","Gold"]
+SHOCKS={"Flight to safety":[-.09,.02,-.05,.03],"Inflation":[-.04,-.06,-.03,.05],
+        "Liquidity squeeze":[-.12,-.03,-.1,-.04]}
+
+
+def sample(seed,n=2000):
+    rng=np.random.default_rng(seed)
+    load=np.array([[1.,0,0,0],[-.2,.97,0,0],[.65,.15,.74,0],[.04,.2,.05,.97]])
+    scale=np.array([.013,.005,.007,.009])
+    changes=np.where(np.arange(n)%500>=385,2.5,1.)
+    return (rng.normal(size=(n,4))@load.T)*scale*changes[:,None]*np.sqrt(4/rng.chisquare(6,(n,1)))+0.00012
+
+
