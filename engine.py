@@ -18,3 +18,13 @@ def sample(seed,n=2000):
     return (rng.normal(size=(n,4))@load.T)*scale*changes[:,None]*np.sqrt(4/rng.chisquare(6,(n,1)))+0.00012
 
 
+def empirical(loss,c):
+    if not 0<c<1 or len(loss)==0 or not np.isfinite(loss).all():
+        raise ValueError("Invalid sample")
+    ordered=np.sort(loss)[::-1]
+    mass=round(len(loss)*(1-c),10)
+    count=int(mass)
+    q=ordered[min(count,len(loss)-1)]
+    return float(q),float(q+np.maximum(loss-q,0).sum()/mass)
+
+
