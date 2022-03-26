@@ -28,3 +28,14 @@ def empirical(loss,c):
     return float(q),float(q+np.maximum(loss-q,0).sum()/mass)
 
 
+def normal(mu,cov,w,c):
+    variance=w@cov@w
+    if not variance>0:
+        raise ValueError("Zero variance")
+    sigma=np.sqrt(variance)
+    z=norm.ppf(c)
+    k=norm.pdf(z)/(1-c)
+    margins=np.stack([-mu+factor*(cov@w)/sigma for factor in (z,k)])
+    return margins@w,margins,margins*w
+
+
