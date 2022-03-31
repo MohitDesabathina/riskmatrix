@@ -39,3 +39,16 @@ def normal(mu,cov,w,c):
     return margins@w,margins,margins*w
 
 
+def tail(loss,c):
+    threshold=np.quantile(loss,.9)
+    excess=loss[loss>threshold]-threshold
+    if len(excess)<50 or np.ptp(excess)<=0:
+        raise ValueError("Insufficient tail variation")
+    shape,_,scale=genpareto.fit(excess,floc=0)
+    if not np.isfinite([shape,scale]).all() or scale<=0 or shape>=1:
+        raise ValueError("Unstable tail fit")
+    q=threshold+genpareto.isf((1-c)*len(loss)/len(excess),shape,scale=scale)
+    es=q+(scale+shape*(q-threshold))/(1-shape)
+    return (float(q),float(es)),float(shape)
+
+
