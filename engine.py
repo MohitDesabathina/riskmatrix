@@ -52,3 +52,14 @@ def tail(loss,c):
     return (float(q),float(es)),float(shape)
 
 
+def mc(seed,n,avg,sd,c,paired=True):
+    rng=np.random.default_rng(seed)
+    if paired=="stratified":
+        u=(np.arange(n)+rng.uniform(1e-8,1-1e-8,n))/n
+        return empirical(avg+sd*stdtrit(6,u)*math.sqrt(4/6),c)
+    x=rng.standard_t(6,size=n//2 if paired else n)*math.sqrt(4/6)
+    if paired:
+        x=np.concatenate((x,-x))
+    return empirical(avg+sd*x,c)
+
+
