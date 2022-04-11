@@ -63,3 +63,9 @@ def mc(seed,n,avg,sd,c,paired=True):
     return empirical(avg+sd*x,c)
 
 
+def forecast_numpy(loss,c,window=500):
+    windows=np.lib.stride_tricks.sliding_window_view(loss,window)[:-1]
+    factor=np.array([norm.ppf(c),norm.pdf(norm.ppf(c))/(1-c)])
+    return windows.mean(1)[:,None]+windows.std(1,ddof=1)[:,None]*factor
+
+
