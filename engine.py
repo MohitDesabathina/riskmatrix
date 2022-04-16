@@ -69,3 +69,29 @@ def forecast_numpy(loss,c,window=500):
     return windows.mean(1)[:,None]+windows.std(1,ddof=1)[:,None]*factor
 
 
+@njit(cache=True)
+def _rolling(loss,window,z,k):
+    n=len(loss)-window
+    result=np.empty((n,2))
+    total=0.
+    squares=0.
+    for i in range(len(loss)):
+        if i>=window:
+            mean=total/window
+            sd=math.sqrt(max(0.,(squares-total*mean)/(window-1)))
+            result[i-window,0]=mean+sd*z
+            result[i-window,1]=mean+sd*k
+            total-=loss[i-window]
+            squares-=loss[i-window]**2
+        total+=loss[i]
+        squares+=loss[i]**2
+    return result
+
+
+def forecast(loss,c,window=500):
+    if not 2<=window<len(loss) or not 0<c<1 or not np.isfinite(loss).all():
+        raise ValueError("Bad rolling sample")
+    z=norm.ppf(c)
+    return _rolling(np.ascontiguousarray(loss,dtype=float),window,z,norm.pdf(z)/(1-c))
+
+
