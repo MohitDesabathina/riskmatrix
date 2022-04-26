@@ -95,3 +95,27 @@ def forecast(loss,c,window=500):
     return _rolling(np.ascontiguousarray(loss,dtype=float),window,z,norm.pdf(z)/(1-c))
 
 
+def coverage(hit,prob):
+    n=len(hit)
+    if n<2 or not 0<prob<1:
+        raise ValueError("Insufficient dates")
+    raw=np.asarray(hit)
+    if raw.ndim!=1 or not np.all((raw==0)|(raw==1)):
+        raise ValueError("Expected binary indicators")
+    h=raw.astype(int,copy=False)
+    def ll(k,m,p):
+        return float(xlogy(k,p)+xlogy(m-k,1-p))
+    k=h.sum()
+    uc=max(0.,2*(ll(k,n,k/n)-ll(k,n,prob)))
+    cells=np.bincount(h[:-1]*2+h[1:],minlength=4).reshape(2,2)
+    totals=cells.sum(1)
+    ind=cc=None
+    if min(totals)>0 and 0<h[1:].sum()<n-1:
+        score=sum(ll(a,m,a/m) for a,m in zip(cells[:,1],totals))
+        lr=max(0.,2*(score-ll(h[1:].sum(),n-1,h[1:].mean())))
+        ind=float(chi2.sf(lr,1))
+        cc=float(chi2.sf(lr+uc,2))
+    return dict(count=int(k),n=n,expected=n*prob,kupiec=float(chi2.sf(uc,1)),
+                independence=ind,conditional=cc,cells=cells.tolist())
+
+
