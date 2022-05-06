@@ -119,3 +119,34 @@ def coverage(hit,prob):
                 independence=ind,conditional=cc,cells=cells.tolist())
 
 
+def backtest(loss,pred,c):
+    loss,pred=np.asarray(loss,float),np.asarray(pred,float)
+    if (loss.ndim!=1 or pred.shape!=(len(loss),2) or not 0<c<1
+            or not np.isfinite(loss).all() or not np.isfinite(pred).all()):
+        raise ValueError("Expected finite aligned loss and forecast vectors")
+    q,es=pred.T
+    if len(q)!=len(loss) or len(q)<10 or np.any(es<q):
+        raise ValueError("Incorrect forecasts")
+    r=es-q-np.maximum(loss-q,0)/(1-c)
+    hit=loss>q
+    out=coverage(hit,1-c)
+    indices=np.flatnonzero(hit)
+    # Store only exceptions. Time indices are relative to the evaluation sample.
+    starts=np.r_[True,np.diff(indices)!=1][:len(indices)]
+    groups=starts.cumsum()
+    lengths=np.bincount(groups)
+    out["episodes"]=int(starts.sum())
+    out["longest"]=int(lengths.max(initial=0))
+    out["exceptions"]=[
+        dict(day=int(i)+1,run=int(lengths[g]),loss=float(loss[i]),var=float(q[i]),
+             es=float(es[i]),excess=float(loss[i]-q[i]))
+        for i,g in zip(indices,groups,strict=True)
+    ]
+    n=len(r)
+    centered=r-r.mean()
+    lrv=(centered@centered+2*sum((1-j/6)*(centered[:-j]@centered[j:]) for j in range(1,6)))/n
+    z=float(r.mean()/np.sqrt(lrv/n)) if lrv>1e-24 else None
+    out.update(residual=float(r.mean()),z=z,esP=float(2*norm.sf(abs(z))) if z is not None else None)
+    return out
+
+
