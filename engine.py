@@ -150,3 +150,22 @@ def backtest(loss,pred,c):
     return out
 
 
+def analyze(seed=21,equity=50,confidence=975,paths=20000):
+    if not (1<=equity<=99 and 950<=confidence<=990 and 2000<=paths<=100000 and paths%2==0):
+        raise ValueError("Invalid model settings")
+    c=confidence/1000
+    w=np.array([equity/100,*((1-equity/100)*np.array([.45,.35,.2]))])
+    x=sample(seed)
+    loss=-x@w
+    measures,margins,components=normal(x.mean(0),np.cov(x,rowvar=False),w,c)
+    evt,shape=tail(loss,c)
+    trials=np.array([[mc(seed+1000+i,paths,loss.mean(),loss.std(ddof=1),c,pair)
+                      for pair in (False,True,"stratified")] for i in range(24)])
+    ratios=trials[:,0,:].var(0)/trials[:,1,:].var(0)
+    stratified=trials[:,0,:].var(0)/trials[:,2,:].var(0)
+    pred=forecast(loss,c)
+    return dict(methods={"Historical":empirical(loss,c),"Gaussian":measures.tolist(),
+            "Student-t MC":mc(seed+500,paths,loss.mean(),loss.std(ddof=1),c,"stratified"),"EVT":evt},
+            shape=shape,weights=w.tolist(),margins=margins.tolist(),components=components.tolist(),
+            stresses={k:(-w*np.array(v)).tolist() for k,v in SHOCKS.items()},ratio=ratios.tolist(),stratified=stratified.tolist(),
+            test=backtest(loss[500:],pred,c),series=np.column_stack((loss[-180:],pred[-180:])).tolist())
