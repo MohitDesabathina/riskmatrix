@@ -12,3 +12,14 @@ def test_quantile():
     with pytest.raises(ValueError):empirical(np.array([np.nan]),.95)
 
 
+def test_normal_and_euler():
+    mu=np.array([.002,.001])
+    cov=np.array([[.001,-.0001],[-.0001,.0004]])
+    w=np.array([.6,.4])
+    risk,margins,contribution=normal(mu,cov,w,.975)
+    assert risk[0]==pytest.approx(norm.ppf(.975)*np.sqrt(w@cov@w)-w@mu)
+    np.testing.assert_allclose(contribution.sum(axis=1),risk)
+    for i,h in enumerate(np.eye(2)*1e-6):
+        np.testing.assert_allclose((normal(mu,cov,w+h,.975)[0]-normal(mu,cov,w-h,.975)[0])/2e-6,margins[:,i],atol=1e-9)
+
+
