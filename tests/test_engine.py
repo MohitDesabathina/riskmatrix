@@ -23,3 +23,13 @@ def test_normal_and_euler():
         np.testing.assert_allclose((normal(mu,cov,w+h,.975)[0]-normal(mu,cov,w-h,.975)[0])/2e-6,margins[:,i],atol=1e-9)
 
 
+def test_tail_and_simulation():
+    q,es=mc(99,100000,0,1,.975)
+    assert q==pytest.approx(t.ppf(.975,6)*np.sqrt(4/6),abs=.06)
+    assert es>q
+    (q,es),shape=tail(np.random.default_rng(33).exponential(size=50000),.975)
+    assert q==pytest.approx(-np.log(.025),abs=.12)
+    assert es==pytest.approx(q+1,abs=.15)
+    assert abs(shape)<.12
+
+
