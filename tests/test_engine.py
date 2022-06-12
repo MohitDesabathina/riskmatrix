@@ -33,3 +33,12 @@ def test_tail_and_simulation():
     assert abs(shape)<.12
 
 
+def test_rolling():
+    loss=sample(7)[:,1]
+    a=forecast(loss,.975)
+    np.testing.assert_allclose(a,forecast_numpy(loss,.975),atol=1e-12)
+    loss[900:]=.01
+    np.testing.assert_allclose(a[:401],forecast(loss,.975)[:401])
+    with pytest.raises(ValueError):forecast(loss,.99,len(loss))
+
+
