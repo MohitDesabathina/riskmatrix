@@ -42,3 +42,15 @@ def test_rolling():
     with pytest.raises(ValueError):forecast(loss,.99,len(loss))
 
 
+def test_likelihood():
+    for hits in [np.zeros(100),np.ones(100)]:
+        p=coverage(hits,.05)
+        assert p["kupiec"]<.01 and p["independence"] is None
+    hit=np.array([1]*10+[0]*90)
+    stats=coverage(hit,.1)
+    assert stats["kupiec"]==pytest.approx(1) and stats["independence"]<.01
+    pred=np.tile([1.,2.],(100,1))
+    assert backtest(hit*2,pred,.9)["residual"]==pytest.approx(0)
+    assert backtest(hit*3,pred,.9)["residual"]<0
+
+
