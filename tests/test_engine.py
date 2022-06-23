@@ -54,3 +54,11 @@ def test_likelihood():
     assert backtest(hit*3,pred,.9)["residual"]<0
 
 
+def test_joint_stress():
+    a=analyze()
+    assert all(es>=q for q,es in a["methods"].values())
+    assert sum(a["weights"])==pytest.approx(1)
+    assert a["stresses"]["Inflation"][0]==pytest.approx(.02)
+    assert min(a["stratified"])>1
+    assert a["test"]["n"]==1500
+    with pytest.raises(ValueError):analyze(paths=2001)
