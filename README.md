@@ -1,4 +1,8 @@
-# riskmatrix
+# RiskMatrix · Portfolio Risk
+
+Estimate value at risk (VaR) and expected shortfall, then backtest the forecasts against held-out losses. Compare exception counts with the size and clustering of the losses that breached the threshold.
+
+[Implementation](engine.py) · [Tests](tests/test_episodes.py) · [Specification](SPEC.md) · [Screenshot](docs/light.png)
 
 Exception review covers all 1,500 out-of-sample days, including observations before the
 recent chart. Only losses strictly above VaR count. Sort by severity, recency or the full
@@ -16,3 +20,7 @@ Only save synthetic settings. Settings live in .runtime/scenario.db. Keep the lo
 ## Experiment
 
 Choose equity weight, seed, confidence in parts per thousand and an even path count. Calculate or save the scenario. Rates, credit and gold split the remaining weight 45/35/20. All returns and loss rates are synthetic. The trailing Gaussian backtest uses 500 days of prior data on each of 1,500 forecast dates. The exceedance residual and limitations are described in SPEC.md. Tables can scroll horizontally on phones. No capital or regulatory conclusions.
+
+## Project history
+
+Some Git dates represent reconstructed portfolio milestones and may differ from actual development dates. [Development notes](STATUS.md) record local checks and limitations.
